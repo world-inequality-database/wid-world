@@ -58,11 +58,12 @@ do "~/Documents/GitHub/wid-world/stata-do/setup.do"
 // -------------------------------------------------------------------------- //
 
 // Add researchers data
-do "$do_dir/add-researchers-data.do"
+*do "$do_dir/add-researchers-data-obsolete.do"
+do "$do_dir/add-legacy-researchers-data.do"
 
 // Make some corrections because some widcodes for national wealth had to be
 // changed: to be eventually integrated to the above files
-do "$do_dir/correct-widcodes.do"
+*do "$do_dir/correct-widcodes.do"
 
 //------------------- START OF MACRO PART-------------------------------------//
 // -------------------------------------------------------------------------- //
@@ -336,6 +337,9 @@ do "$do_dir/generate-macro-metadata.do"
 // -------------------------------------------------------------------------- //
 // Add distribution data from researchers and WIL coordinators
 // -------------------------------------------------------------------------- //
+
+// Add distributional researchers data which are in nominal value
+do "$do_dir/add-researchers-data-nominal.do"
 
 // Add researchers data which are in real value
 do "$do_dir/add-researchers-data-real.do"

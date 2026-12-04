@@ -55,8 +55,15 @@
 //------------------------------------------------------------------------------
 
 //------ 1.1. Filling missing Fiscal aggregates m,a and n ----------------------
+*use "$work_data/extrapolate-wid-forward-output.dta", clear
 
-use "$work_data/extrapolate-wid-forward-output.dta", clear
+// fiscal data comes both from macro section and researcher's data
+// add macro data
+use "$work_data/calculate-per-capita-series-output.dta", clear
+// add distributions
+merge 1:1 iso year widcode p using "$work_data/extrapolate-wid-forward-output.dta", nogen update replace
+drop if missing(value)
+isid iso year p widcode 
 
 // Generate average fiscal incomes based on total income controls
 keep if inlist(substr(widcode, 1, 3), "afi", "mfi", "nta") & (p == "pall" | p=="p0p100") //new fiscal data from KR has p0p100 not pall
@@ -585,9 +592,10 @@ drop new dup
 //----------------------------------//
 
 //------------------------------------------------------------------------------
-//------------------------- 7. Calculate Tobins Q ------------------------------
+//------------------------- 7. Add fiscal averages -----------------------------
 //------------------------------------------------------------------------------
 
+/*
 // Re-calculate Tobin's Q
 preserve 
 	keep if inlist(widcode, "mcwdeq999i", "mcwboo999i")
@@ -603,7 +611,7 @@ restore
 
 drop if strpos(widcode, "cwtoq")
 append using "`toq'"
-
+*/
 // Drop duplicates
 gduplicates drop
 
@@ -612,7 +620,7 @@ drop if strpos(widcode, "afiinc")>0
 append using "`fiscal_averages'"
 
 //------------------------------------------------------------------------------
-//------------------------- 8. Add quality data --------------------------------
+//------------------------- 8. Add transparency index --------------------------
 //------------------------------------------------------------------------------
 preserve
 import excel "$quality_file", sheet("Summarized_Scores") cellrange(A2) firstrow clear

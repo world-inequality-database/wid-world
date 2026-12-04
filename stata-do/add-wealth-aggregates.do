@@ -91,6 +91,7 @@ foreach l in `r(varlist)' {
 */
 
 * Generate the share of Net national income
+drop icwtoq data_qualityicwtoq
 ds iso year value* data_quality* , not
 local varlist `r(varlist)'
 
@@ -104,7 +105,7 @@ foreach x in `varlist' {
 }
 
 * Generate the share of Gross Domestic Product
-foreach x in `r(varlist)' {
+foreach x in `varlist' {
 	generate    valuey`x'999i = valuem`x'999i/valuemgdpro999i if !missing(valuemgdpro999i) & !missing(valuem`x'999i)
 	gen  data_qualityy`x'999i =          data_qualitym`x'999i if !missing(valuemnninc999i) & !missing(valuey`x'999i)
 }

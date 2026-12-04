@@ -763,7 +763,7 @@ save "`temp_popbreaks_1800_2100_long'",replace
 keep if iso=="DE"
 
 generate src = "_un"
-append   using "$work_data/correct-widcodes-output.dta", keep(iso year value widcode)
+append   using "$work_data/add-legacy-researchers-data-macro-output.dta", keep(iso year value widcode)
 keep if  inlist(iso,"DE","DD")
 *drop if  widcode == "npopul996i"
 keep if  substr(widcode, 1, 6) == "npopul" & substr(widcode, 10, 1) != "t"
@@ -954,7 +954,7 @@ sort iso year widcode
 save "`temp_popbreaks_1800_2100_long'",replace
 
 //------ 8. Complete data for China Rural and China Urban ----------------------
-use "$work_data/correct-widcodes-output.dta",clear
+use "$work_data/add-legacy-researchers-data-macro-output.dta",clear
 keep if inlist(iso, "CN-RU","CN-UR") 
 tab widcode
 keep if widcode=="npopul992i"

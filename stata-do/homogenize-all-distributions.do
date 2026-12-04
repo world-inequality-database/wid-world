@@ -10,14 +10,14 @@ clear all
 
 
 //-------- 1.  Get the aggregates ----------------------------------------------
-use "$work_data/World-and-regional-aggregates-output.dta", clear
+*use "$work_data/World-and-regional-aggregates-output.dta", clear
 *drop if strpos(iso, "-")
-drop if iso=="XX"
-drop data_quality
+*drop if iso=="XX"
 
+use "$work_data/calculate-per-capita-series-output.dta", clear
 keep if inlist(widcode, "ahweal992i", "anninc992i", "ahweal999i", "anninc999i")
-keep if p == "p0p100"
-drop p currency
+keep if p == "pall"
+keep iso year widcode value
 
 greshape wide value, i(iso year) j(widcode) string
 renvars value*, predrop(5)
@@ -33,6 +33,7 @@ merge m:1 iso year using "`aggregates'" , update nogen
 // saving data quality to add back at the end of file 
 preserve
 	drop if inlist(p,"pall","p0p100")
+	drop if data_quality==.
 	keep iso year widcode data_quality
 	duplicates drop
 	isid iso year widcode 
@@ -40,9 +41,8 @@ preserve
 	save `dataquality'
 restore
 drop data_quality
-
  
-drop currency // ---------------------/////////
+drop currency 
 
 gen     tokeep = 1 if inlist(widcode, "aptinc992j", "sptinc992j", "tptinc992j")
 replace tokeep = 1 if inlist(widcode, "adiinc992j", "sdiinc992j", "tdiinc992j")
@@ -61,8 +61,6 @@ keep if tokeep==1
 // tokeep=1. Therefore, if this group of distributions changes, please also 
 // change it accordingly in clean-up-revised.do. 
 drop tokeep
-
-tab widcode  
 
 
 preserve

@@ -153,9 +153,37 @@ save "$work_data/complete-variables-metadata.dta", replace
 //------  4. Export ----------------------------------------------------------// 
 use "$work_data/calculate-real-exchange-rate-output.dta", clear
 
+// ------------------------- Calculate Tobin's Q -------------------------------
+preserve 
+	keep if inlist(widcode, "mcwdeq999i", "mcwboo999i")
+	
+// Prioritize data quality of numerator term (cwdeq)
+    replace data_quality = . if widcode=="mcwboo999i"
+    bysort iso year: egen dq = max(data_quality)
+    drop data_quality
+    rename dq data_quality
+	
+	greshape wide value, i(iso year data_quality) j(widcode) string
+	generate value = valuemcwdeq999i/valuemcwboo999i
+	drop valuemcwdeq999i valuemcwboo999i
+	generate widcode = "icwtoq999i"
+	drop if missing(value)
+
+	tempfile toq
+	save "`toq'"
+restore 
+append using "`toq'", gen(calculated)
+*Drop duplicates of Tobin's Q
+duplicates tag iso year widcode p, gen(dup0)
+drop if dup0==1 & calculated==1 
+drop dup0 calculated
+//------------------------------------------------------------------------------
+
+
 * add new variables
 append using "`completed'"
 append using "`factorshares'"
+
 
 * remove duplicates, keep new calculations
 duplicates tag iso year widcode p, gen(dup)

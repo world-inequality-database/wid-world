@@ -1,0 +1,164 @@
+// =============================================================================
+// 								IMPORT ALL FILES
+// =============================================================================
+
+// Objective: This file adds all new data provided by researchers to WID, 
+// pre-cleaned in their respective folders.
+
+// Only imports series that are frequently updated and only series that enter
+// in nominal values. 
+
+// Series that are never updated are imported in add-legacy-researchers-data.dp
+// Series in real terms are imported in add-researchers-data-real.do
+
+// -----------------------------------------------------------------------------
+// --------------------- 1. Import updated ptinc series  -----------------------
+// -----------------------------------------------------------------------------
+
+// --------- Main Pre-Tax Update: modified 16 Oct 2026 by Ana Van Der Ree: -----
+						  
+// Middle East & Northern Africa (AAP2017 § Moshrif 2020 & BM2021 & HM2022) - ptinc series  
+use "$wid_dir/Country-Updates/Middle-East/2026/mena-ptinc-2026.dta", clear
+
+// Asia (MCY 2020 & BM 2021 & SZ 2022 & SZ 2023) - ptinc series 
+append using "$wid_dir/Country-Updates/Asia/2026/asia-ptinc-2026.dta"  
+
+                  
+// Sub-Saharan Africa (CCGL & Robillard 2025) - ptinc series 
+append using "$wid_dir/Country-Updates/Africa/2026_10/africa-ptinc-2026.dta"
+
+// US, Australia, New Zealand & Canada (Matt 2022 & Matt 2023 & Matt 2025) 
+// 		- ptinc series 
+append using "$wid_dir/Country-Updates/North_America/2026_10/naoc-ptinc-2026.dta"
+
+// -----------------------------------------------------------------------------
+// -------------- 2. Import other updated distributional series  ---------------
+// -----------------------------------------------------------------------------
+
+// Asia 2025 [Korea, Japan]  - fiinc series 
+append using "$wid_dir/Country-Updates/Asia/2026/asia-fiinc-2026.dta"
+
+// US (PSZ + BSZ 2022 + BSZ 2023 + Matt 2025) 
+// 		- fainc series (ptinc series imported with the rest of NAOC)
+append using "$wid_dir/Country-Updates/US/2026/us-fainc-2026.dta"
+
+assert !missing(iso, year, widcode)
+isid iso year p widcode, missok 
+                        		                       
+// -----------------------------------------------------------------------------
+// --------------------- 3. Checks  --------------------------
+// -----------------------------------------------------------------------------
+													   
+assert data_quality!=. if strpos(widcode, "ptinc") 
+assert data_quality!=. if strpos(widcode, "fiinc") & widcode!="mfiinc999i"
+
+compress, nocoalesce 
+
+tempfile researchers
+save "`researchers'"
+
+gen new=1
+
+// -----------------------------------------------------------------------------
+// --------------------- 4. Add legacy distributions  --------------------------
+// -----------------------------------------------------------------------------
+
+append using "$work_data/add-legacy-researchers-data-distributions-output.dta"
+gduplicates tag iso year p widcode, gen(dup)
+drop if dup==1 & new!=1
+drop new dup
+isid iso year p widcode
+
+// -----------------------------------------------------------------------------
+// ------------------------- 5. Convert to real  -------------------------------
+// -----------------------------------------------------------------------------
+
+merge n:1 iso year using "$work_data/price-index.dta", nogen keepusing(index) keep(master match)
+
+// Attribute US deflator to US States
+preserve
+	keep if iso == "US"
+	keep year index
+	duplicates drop
+	ren index us_index
+	tempfile temp
+	save `temp'
+restore
+merge m:1 year using `temp', nogen
+replace index=us_index if substr(iso,1,3) == "US-"
+drop us_index
+
+// ensure no regions are in dataset 
+merge n:1 iso using "$work_data/import-region-codes-output.dta", keepusing(iso) keep(master match)
+generate is_region = (_merge == 3)
+assert is_region==0
+drop _merge
+
+replace value = value/index if inlist(substr(widcode, 1, 1), "a", "m", "t", "o") ///
+	& (substr(widcode, 4, 3) != "toq") ///
+	& !is_region
+
+assert !missing(index) if !inlist(iso, "CZ", "RU", "AU", "NZ", "CA", "ES", "ID", "NL") ///
+	& inlist(substr(widcode, 1, 1), "a", "m", "t", "o") ///
+	& (substr(widcode, 4, 3) != "toq") ///
+	& strpos(widcode,"ptinc") == 0 ///
+	& strpos(widcode,"diinc") == 0 ///
+	& !is_region
+
+
+tab iso if missing(index) & !inlist(iso, "CZ", "RU", "AU", "NZ", "CA", "ES") ///
+	& inlist(substr(widcode, 1, 1), "a", "m", "t", "o") ///
+	& (substr(widcode, 4, 3) != "toq") ///
+	& strpos(widcode,"ptinc") == 0 ///
+	& strpos(widcode,"diinc") == 0 ///
+	& !is_region
+
+drop index is_region
+
+// -----------------------------------------------------------------------------
+// ------------------------- 6. Save distributions  ----------------------------
+// -----------------------------------------------------------------------------
+assert data_quality!=. if strpos(widcode, "ptinc") 
+
+label data "Generated by add-researchers-data-nominal.do"
+save "$work_data/add-researchers-data-nominal-output.dta", replace
+
+
+// -----------------------------------------------------------------------------
+// --------------------------- 7. Import Meta Data  ----------------------------
+// -----------------------------------------------------------------------------
+
+generate fivelet = substr(widcode, 2, 5)
+keep iso fivelet
+duplicates drop
+
+// ------------ Legacy metadata for old series ---------------------------------
+merge 1:1 iso fivelet using "$work_data/add-legacy-researchers-data-metadata.dta", force update replace nogen keep(master match)
+
+// --------- Main Pre-Tax Update: modified November 2026 by Ana Van Der Ree: -----
+
+// Asia
+// updated ptinc, fiinc metadata
+merge 1:1 iso fivelet using "$wid_dir/Country-Updates/Asia/2026/asia-ptinc-fiinc-2026-metadata.dta", force update replace nogen
+	   
+// Mena 
+merge 1:1 iso fivelet using "$wid_dir/Country-Updates/Middle-East/2026/mena-2026-metadata.dta", force update replace nogen
+ 			
+// Africa 
+merge 1:1 iso fivelet using "$wid_dir/Country-Updates/Africa/2026_10/africa-ptinc-2026-metadata.dta", force update replace nogen
+
+// North America & Oceania (CA, NZ, US, AU)
+merge 1:1 iso fivelet using "$wid_dir/Country-Updates/North_America/2026_10/naoc-metadata-2026.dta", force update replace nogen        
+
+isid iso fivelet
+keep iso fivelet source method
+
+
+label data "Generated by add-researchers-data-nominal.do"
+save "$work_data/add-researchers-data-nominal-metadata.dta", replace
+
+
+
+
+
+

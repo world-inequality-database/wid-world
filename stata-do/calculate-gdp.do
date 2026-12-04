@@ -26,7 +26,7 @@ save `combined', emptyok
 
 // 1. Import Data --------------------------------------------------------------
 //------- 1.1 Import WID
-use "$work_data/correct-widcodes-output.dta", clear
+use "$work_data/add-legacy-researchers-data-macro-output.dta", clear
 
 keep if widcode == "mgdpro999i"
 drop p widcode

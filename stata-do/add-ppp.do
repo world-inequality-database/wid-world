@@ -94,7 +94,7 @@ preserve
 restore
 */
 // Add to WID
-append using "$work_data/correct-widcodes-output.dta", gen(old)
+append using "$work_data/add-legacy-researchers-data-macro-output.dta", gen(old)
 
 // Get rid of PPP/MER from Piketty-Yang-Zucman paper
 drop if substr(iso, 1, 2) == "CN" & substr(widcode, 1, 3) == "xlc" & old

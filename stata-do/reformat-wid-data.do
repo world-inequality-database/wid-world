@@ -2,7 +2,7 @@
 // Import NA data that already exists in the WID
 // -------------------------------------------------------------------------- //
 
-use "$work_data/correct-widcodes-output.dta", clear
+use "$work_data/add-legacy-researchers-data-macro-output.dta", clear
 
 // For the macro part, lets call data_quality just q_
 rename data_quality q_
@@ -117,7 +117,7 @@ save "$work_data/sna-wid.dta", replace
 // Export metadata
 // -------------------------------------------------------------------------- //
 
-use "$work_data/correct-widcodes-metadata.dta", clear
+use "$work_data/add-legacy-researchers-data-metadata.dta", clear
 
 keep if fivelet == "nninc"
 

@@ -9,7 +9,9 @@ global plafond 5
 global exception  AR BO BR BS BZ CL CO CR CU DO EC GT GY HN HT JM MX NI PA PE PY SR SV TT UY VE US
 
 
-use "$work_data/calibrate-dina-revised-output.dta", clear
+*use "$work_data/calibrate-dina-revised-output.dta", clear
+use "$work_data/calculate-per-capita-series-output.dta", clear
+
 keep if widcode == "anninc992i"
 keep iso year value
 rename value anninc

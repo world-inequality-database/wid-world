@@ -4,14 +4,31 @@
 
 
 //----------- 1. call macroeconomic data (anninc) ----------------------------//
-use "$work_data/merge-historical-main.dta", clear
+use "$work_data/calculate-per-capita-series-output.dta", clear
 
-keep if p=="p0p100"
+keep if p=="pall"
 keep if inlist(widcode, "anninc992i", "anninc999i", "ahweal992i","ahweal999i") //, "npopul992i","npopul999i")
+
 
 keep iso year widcode value 
 reshape wide value,i(iso year) j(widcode) string
 rename value* *
+
+//---- TEMPORARY --------------------------
+// while we wait to include Poland 1923 wealth aggregates in macro section
+// PL 1923 data is in CHF nominal units, working on this...
+// in the meanwhile, grab wealth aggregate from distributions
+preserve
+	u "$work_data/merge-historical-main.dta", clear
+	keep if p=="p0p100" & iso=="PL" & year==1923 & inlist(widcode, "ahweal992i","ahweal999i")
+	keep iso year widcode value 
+	reshape wide value,i(iso year) j(widcode) string
+rename value* *
+tempfile poland_wealth_aggregate
+save `poland_wealth_aggregate'
+restore
+append using `poland_wealth_aggregate'
+//----------------------------------------
 
 gen rat_ptinc= anninc999i/anninc992i
 gen rat_hweal= ahweal999i/ahweal992i

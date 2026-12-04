@@ -12,12 +12,13 @@ save `combined', emptyok
 // National income and prices by year
 // -------------------------------------------------------------------------- //
 
-use "$work_data/correct-bottom20-output.dta", clear
+*use "$work_data/correct-bottom20-output.dta", clear
+use "$work_data/calculate-per-capita-series-output.dta", clear
 
-drop data_quality
+keep iso year widcode p value
 keep if inlist(widcode, "anninc992i", "npopul992i", "npopul999i", "inyixx999i", "xlceup999i", "xlceux999i")
 keep if p == "pall"
-drop p currency 
+drop p  
 
 greshape wide value, i(iso year) j(widcode) string
 renvars value*, predrop(5)

@@ -681,7 +681,7 @@ drop technote
 
 //---  13.  Append to the rest of the data and export  -----------------------//
 gen new=1
-append using  "$work_data/correct-widcodes-metadata.dta"
+append using  "$work_data/add-legacy-researchers-data-metadata.dta"
 
 // preserve the macro wealth metadata. In add-wealth-distribution, we add to it
 // the updated distributional wealth metadata. so it can be overwritten here

@@ -7,7 +7,6 @@ use "$work_data/distribute-national-income-output.dta", clear
 
 // saving data quality to add back at the end 
 preserve
-
 // different grades in macro/distributional obs for fiinc 
 	drop if strpos(widcode, "fiinc") & p=="pall"
 	drop if p=="pall"
@@ -174,7 +173,8 @@ save "`rect'"
 // Rescale distributions to proper macro aggregates
 // -------------------------------------------------------------------------- //
 
-use "$work_data/distribute-national-income-output.dta", clear
+*use "$work_data/distribute-national-income-output.dta", clear
+use "$work_data/calculate-per-capita-series-output.dta", clear
 
 keep if inlist(widcode, "anninc992i")
 keep iso year value

@@ -15,9 +15,9 @@ save `combined', emptyok
 // -------------------------------------------------------------------------- //
 // 1. Bring National income, wealth, population and prices by year
 // -------------------------------------------------------------------------- //
+
+// Data quality: Retain one grade per country, year, concept and population group.
 use "$work_data/extend-distributions-999-output.dta", clear
-// Retain one grade per country, year, concept and population group.
-preserve
     keep if inlist(widcode, "aptinc992j", "aptinc999j", ///
                            "ahweal992j", "ahweal999j", "acainc992j")
     keep if !inlist(p, "p0p100", "pall")
@@ -28,15 +28,19 @@ preserve
     isid iso year concept population_group
     tempfile country_quality
     save `country_quality'
-restore
-drop data_quality // data quality is reassigned after regions are generated
+
+// Aggregates:
+use "$work_data/calculate-per-capita-series-output.dta", clear
+drop data_quality 
 
 gen     tokeep = 1 if inlist(widcode, "npopul992i", "npopul999i", "inyixx999i", "xlcusp999i", "xlcusx999i")
 replace tokeep = 1 if inlist(widcode, "ahweal992i", "anninc992i", "ahweal999i", "anninc999i")
 
 keep if tokeep==1
-keep if p == "p0p100"
+keep if p == "pall"
 drop tokeep
+
+keep iso year widcode value
 
 reshape wide value, i(iso year) j(widcode) string
 renvars value*, predrop(5)
@@ -53,8 +57,6 @@ rename xlcusp999i2 xlcusp999i
 rename xlcusx999i2 xlcusx999i
 
 replace xlcusx999i = xlcusp999i if iso == "CU"
-
-drop p currency
 
 *save "$work_data/regions-aggregates.dta", replace 
 tempfile aggregates

@@ -15,7 +15,7 @@ use "$work_data/calculate-wealth-income-ratio-output.dta", clear
 keep if substr(widcode, 1, 1) == "m"
 
 // Drop Tobin's Q
-drop if substr(widcode, 4, 3) == "toq"
+*drop if substr(widcode, 4, 3) == "toq"
 // Drop fiscal income
 drop if substr(widcode, 1, 6) == "mfiinc"
 
@@ -58,6 +58,9 @@ assert dup2==0
 drop dup* new
 
 //---------- 8. Variable cleaning and checks -----------------------------------
+
+// no widcodes with more than 10 integers/letters allowed
+assert strlen(widcode) == 10
 
 // Drop variables no longer included in the WID Dictionary
 drop if strpos(widcode, "fkfiw") 

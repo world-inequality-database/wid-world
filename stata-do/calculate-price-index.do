@@ -24,13 +24,13 @@
 
 //-------  1.1 Import WID price indices ----------------------------------------
 // Import data from WID
-use "$work_data/correct-widcodes-output.dta", clear
+use "$work_data/add-legacy-researchers-data-macro-output.dta", clear
 keep if inlist(widcode, "icpixx999i", "inyixx999i")
 drop p
 replace currency = "EUR" if iso == "ES"
 // Add source for the WID data
 generate fivelet = substr(widcode, 2, 5)
-merge n:1 iso fivelet using "$work_data/correct-widcodes-metadata.dta", ///
+merge n:1 iso fivelet using "$work_data/add-legacy-researchers-data-metadata.dta", ///
 	nogenerate assert(match using) keep(master match) keepusing(source)
 drop fivelet
 

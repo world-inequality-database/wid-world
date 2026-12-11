@@ -243,13 +243,14 @@ use "`data'", clear
 gen     tokeep = 1 if inlist(widcode, "aptinc992j", "sptinc992j", "tptinc992j")
 replace tokeep = 1 if inlist(widcode, "adiinc992j", "sdiinc992j", "tdiinc992j")
 replace tokeep = 1 if inlist(widcode, "ahweal992j", "shweal992j", "thweal992j")
+replace tokeep = 1 if inlist(widcode, "acainc992j", "scainc992j", "tcainc992j")
 
 replace tokeep = 1 if inlist(widcode, "aptinc999j", "sptinc999j", "tptinc999j")
 replace tokeep = 1 if inlist(widcode, "adiinc999j", "sdiinc999j", "tdiinc999j")
 replace tokeep = 1 if inlist(widcode, "ahweal999j", "shweal999j", "thweal999j")
+replace tokeep = 1 if inlist(widcode, "acainc999j", "scainc999j", "tcainc999j")
 
 replace tokeep = 1 if inlist(widcode, "afainc992j", "sfainc992j", "tfainc992j")
-replace tokeep = 1 if inlist(widcode, "acainc992j", "scainc992j", "tcainc992j")
 
 drop if tokeep==1
 // ---------------------- 4.2 Keeping the g-percentiles ------------------------

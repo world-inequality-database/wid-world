@@ -18,8 +18,8 @@ save `combined', emptyok
 
 // Data quality: Retain one grade per country, year, concept and population group.
 use "$work_data/extend-distributions-999-output.dta", clear
-    keep if inlist(widcode, "aptinc992j", "aptinc999j", ///
-                           "ahweal992j", "ahweal999j", "acainc992j")
+    keep if inlist(widcode, "aptinc992j", "aptinc999j", "ahweal992j", "ahweal999j", ///
+                           "adiinc992j", "adiinc999j", "acainc992j", "acainc999j")
     keep if !inlist(p, "p0p100", "pall")
     gen concept = substr(widcode, 2, 5)
     gen population_group = substr(widcode, 7, 3)
@@ -130,6 +130,8 @@ rename valueadiinc999j ad9
 rename valuesdiinc999j sd9
 rename valueahweal999j aw9
 rename valueshweal999j sw9
+rename valueacainc999j ac9
+rename valuescainc999j sc9
 
 // Cal macroeconomic aggregates
 merge n:1 iso year using "`aggregates'", nogenerate keep(master match)
@@ -178,7 +180,6 @@ replace region7="WO" if  corecountry==1 					 & year >= 1980
 
 // ---------- 3.2.1 Aggregation of data quality grades for regions 
 // Use total population (999) for both adult (992) and all-age (999) series.
-// Pretax grades are also used for diinc; cainc and wealth use their own grades.
 tempfile regional_quality
 preserve
     clear
@@ -186,19 +187,19 @@ preserve
 restore
 
 foreach u in 2 9 {
-    foreach c in ptinc hweal cainc {
-        // Only adult cainc distributions are currently prepared (ac2).
-        if "`c'" == "cainc" & "`u'" == "9" continue
-        local z = cond("`c'" == "ptinc", "i", cond("`c'" == "hweal", "w", "c"))
+    foreach c in ptinc hweal cainc diinc {
+        local z = cond("`c'" == "ptinc", "i", cond("`c'" == "hweal", "w", cond("`c'" == "diinc", "d", "c")))
         foreach y in MER PPP {
             foreach x of varlist region* {
                 quietly levelsof `x', local(regions)
                 foreach r of local regions {
-					if "`z'" == "c" & "`r'" == "WO" continue // skip World generation for cainc since its only avaialble in latam, europe 
+	// for cainc series, skip world and all NAOCs because US series is missing for now
+					if "`z'" == "c" & inlist("`r'", "WO", "XB", "OH", "QP", "OK") continue
                     preserve
                         keep if `x' == "`r'"
                         drop if substr(iso, 3, 1) == "-" ///
                             & substr(iso, 4, 3) != "`y'"
+                        if "`z'" == "d" keep if year >= 1980
                         // Match the countries with an available distribution for this concept.
                         drop if missing(a`z'`u')
                         if _N == 0 {
@@ -227,6 +228,8 @@ foreach u in 2 9 {
                             keep iso year concept population_group data_quality
                             append using `regional_quality'
                             save `regional_quality', replace
+							*save "$work_data/regional-quality-output.dta", replace
+
                         }
                     restore
                 }
@@ -235,27 +238,12 @@ foreach u in 2 9 {
     }
 }
 
-preserve
-    use `regional_quality', clear
-	
-    expand 2 if concept == "ptinc", gen(posttax)
-    replace concept = "diinc" if posttax
-	
-    drop posttax
-    duplicates drop
-	
-    isid iso year concept population_group
-	
-    save `regional_quality', replace
-	*save "$work_data/regional-quality-output.dta", replace
-restore
 
 // ------------ 3.2.2 Main Aggregation of values/series for regions 
 
 foreach u in 2 9 {
 	
 	foreach z in i w d c {
-        if "`z'" == "c" & "`u'" == "9" continue // There is no 999 cainc (ac9)
 
 		foreach y in MER PPP {
 			foreach v of varlist a`z'`u' `z'tot`u'  {
@@ -266,7 +254,8 @@ foreach u in 2 9 {
 				levelsof `x', local(regions)
 				
 				foreach r of local regions {
-					if "`z'" == "c" & "`r'" == "WO" continue // skip World generation for cainc since its only avaialble in latam, europe 
+				// for cainc series, skip world and all NAOCs because US series is missing for now
+					if "`z'" == "c" & inlist("`r'", "WO", "XB", "OH", "QP", "OK") continue
 					preserve
 						di "Calculating region `r'-`y' for 99`u'..."
 						
@@ -325,21 +314,19 @@ foreach u in 2 9 {
 	bys iso year p (aw`u'):  replace aw`u' = aw`u'[1]
 	bys iso year p (ai`u'):  replace ai`u' = ai`u'[1]
 	bys iso year p (ad`u'):  replace ad`u' = ad`u'[1]
-    if "`u'" == "2" {
-        bys iso year p (ac2): replace ac2 = ac2[1]
-    }
+	bys iso year p (ac`u'):  replace ac`u' = ac`u'[1]
 
 }
 
 duplicates drop iso year p, force
 
-reshape long a, i(iso year p) j(concept i2 w2 d2 i9 w9 d9 c2)
+reshape long a, i(iso year p) j(concept i2 w2 d2 i9 w9 d9 c2 c9)
 
-// Reshape long creates empty c2 rows for regions without cainc. Remove those
+// Reshape long creates empty rows for regions without diinc or cainc. Remove those
 // groups before the p=0 fallback could turn them into zero-valued series.
-tempvar has_cainc
-bys iso year concept: egen byte `has_cainc' = max(!missing(a)) if concept == "c2"
-drop if concept == "c2" & `has_cainc' == 0
+tempvar has_income_distribution
+bys iso year concept: egen byte `has_income_distribution' = max(!missing(a)) if inlist(concept, "d2", "d9", "c2", "c9")
+drop if inlist(concept, "d2", "d9", "c2", "c9") & `has_income_distribution' == 0
 
 
 *gen x = substr(iso, 4, 3)
@@ -363,11 +350,13 @@ sort concept iso year
 
 // Rectangularize
 fillin concept iso year p
+
 // Rectangularization must not create cainc in an uncovered region/year.
 tempvar cainc_covered
 bys iso year concept: egen byte `cainc_covered' = max(`has_cainc')
 drop if concept == "c2" & `cainc_covered' != 1
 drop `has_cainc' `cainc_covered'
+
 drop _fillin
 sort iso year concept p
 drop if substr(concept,1,1) == "i" & year<1980 & ( substr(iso, 1, 1)== "O" | substr(iso, 1,2)=="QM" ) //QM is a residual region but doesnt start with O
@@ -402,7 +391,7 @@ merge n:1 iso year using "`aggregates'", nogenerate keep(master match)
 
 // rescaling averages to macro totals 
 gen 	a2 = (a/average)*anninc992i if inlist(concept, "i2", "d2", "c2")
-replace a2 = (a/average)*anninc999i if inlist(concept, "i9", "d9")
+replace a2 = (a/average)*anninc999i if inlist(concept, "i9", "d9", "c9")
 replace a2 = (a/average)*ahweal992i if inlist(concept, "w2")
 replace a2 = (a/average)*ahweal999i if inlist(concept, "w9")
 replace a = a2 if !missing(a2)
@@ -411,7 +400,7 @@ drop a2
 // constructing shares based on averages (a) and macro totals 
 *generate s = a*n/1e5/average
 gen 	s = a*(n/1e5)/anninc992i if inlist(concept, "i2", "d2", "c2")
-replace s = a*(n/1e5)/anninc999i if inlist(concept, "i9", "d9")
+replace s = a*(n/1e5)/anninc999i if inlist(concept, "i9", "d9", "c9")
 replace s = a*(n/1e5)/ahweal992i if inlist(concept, "w2")
 replace s = a*(n/1e5)/ahweal999i if inlist(concept, "w9")
 
@@ -473,7 +462,8 @@ replace concept = "hweal992j" if concept == "w2"
 replace concept = "hweal999j" if concept == "w9" 
 replace concept = "diinc992j" if concept == "d2" 
 replace concept = "diinc999j" if concept == "d9" 
-replace concept = "cainc992j" if concept == "c2" 
+replace concept = "cainc992j" if concept == "c2"
+replace concept = "cainc999j" if concept == "c9"
 
 renvars t s a, prefix(value)
 reshape wide valuea valuet values, i(iso year p) j(concept) string
@@ -623,7 +613,7 @@ if /*(iso == "WO" | iso == "WO-MER")*/ missing(source) & strpos(fivelet, "ptinc"
 // Adding paper for post-tax series 
 replace source = source + ///
 `"[URL][URL_LINK]"' + `"http://wid.world/document/preliminary-estimates-of-global-posttax-income-distributions-world-inequality-lab-technical-note-2023-02/"' + `"[/URL_LINK]"' + `"[URL_TEXT]"' + `"; Fisher-Post, M., Gethin, A. (2023), "Preliminary Estimates of Global Posttax Income Distributions" "' + `"[/URL_TEXT][/URL]"' ///
-if strpos(fivelet, "diinc")
+if strpos(fivelet, "diinc") | strpos(fivelet, "cainc")
 
 // Adding wealth europe paper for Europe regions 
 replace source = source + ///
@@ -680,10 +670,10 @@ save `meta'
 
 use "$work_data/merge-historical-main-metadata.dta", clear 
 
-drop if (substr(iso, 1, 1) == "X" | substr(iso, 1, 1) == "Q") & iso != "QA" & inlist(fivelet, "ptinc", "diinc", "hweal") 
-drop if (substr(iso, 1, 1) == "O") & iso != "OM" & inlist(fivelet, "ptinc", "diinc", "hweal")
-drop if strpos(iso, "-MER") & inlist(fivelet, "ptinc", "diinc", "hweal")
-drop if strpos(iso, "WO-") & inlist(fivelet, "ptinc", "diinc", "hweal")
+drop if (substr(iso, 1, 1) == "X" | substr(iso, 1, 1) == "Q") & iso != "QA" & inlist(fivelet, "ptinc", "diinc", "hweal", "cainc") 
+drop if (substr(iso, 1, 1) == "O") & iso != "OM" & inlist(fivelet, "ptinc", "diinc", "hweal", "cainc")
+drop if strpos(iso, "-MER") & inlist(fivelet, "ptinc", "diinc", "hweal", "cainc")
+drop if strpos(iso, "WO-") & inlist(fivelet, "ptinc", "diinc", "hweal", "cainc")
 
 append using "`meta'", force
 

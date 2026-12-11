@@ -47,13 +47,14 @@ drop currency
 gen     tokeep = 1 if inlist(widcode, "aptinc992j", "sptinc992j", "tptinc992j")
 replace tokeep = 1 if inlist(widcode, "adiinc992j", "sdiinc992j", "tdiinc992j")
 replace tokeep = 1 if inlist(widcode, "ahweal992j", "shweal992j", "thweal992j")
+replace tokeep = 1 if inlist(widcode, "acainc992j", "scainc992j", "tcainc992j")
 
 replace tokeep = 1 if inlist(widcode, "aptinc999j", "sptinc999j", "tptinc999j")
 replace tokeep = 1 if inlist(widcode, "adiinc999j", "sdiinc999j", "tdiinc999j")
 replace tokeep = 1 if inlist(widcode, "ahweal999j", "shweal999j", "thweal999j")
+replace tokeep = 1 if inlist(widcode, "acainc999j", "scainc999j", "tcainc999j")
 
 replace tokeep = 1 if inlist(widcode, "afainc992j", "sfainc992j", "tfainc992j")
-replace tokeep = 1 if inlist(widcode, "acainc992j", "scainc992j", "tcainc992j")
 
 
 keep if tokeep==1
@@ -162,6 +163,10 @@ foreach x in 992 999{
 	* Post-Tax National Income: 
 	replace a = a/average*anninc`x'i        if !missing(a) & inlist(widcode, "diinc`x'j") & !missing(anninc`x'i)
 	replace a = ((s/1000)/n*1e5)*anninc`x'i if missing(a)  & inlist(widcode, "diinc`x'j") & !missing(anninc`x'i)
+	
+	* Post-Tax Disposable Income: 
+	replace a = a/average*anninc`x'i        if !missing(a) & inlist(widcode, "cainc`x'j") & !missing(anninc`x'i)
+	replace a = ((s/1000)/n*1e5)*anninc`x'i if missing(a)  & inlist(widcode, "cainc`x'j") & !missing(anninc`x'i)
 
 	* Household Wealth: 
 	replace a = a/average*ahweal`x'i        if !missing(a) & inlist(widcode, "hweal`x'j") & !missing(ahweal`x'i)
@@ -172,9 +177,7 @@ foreach x in 992 999{
 	replace a = a/average*anninc992i        if !missing(a) & inlist(widcode, "fainc992j") & !missing(anninc992i)
 	replace a = ((s/1000)/n*1e5)*anninc992i if missing(a)  & inlist(widcode, "fainc992j") & !missing(anninc992i) 
 	
-	* Post-Tax Disposable Income: 
-	replace a = a/average*anninc992i        if !missing(a) & inlist(widcode, "cainc992j") & !missing(anninc992i)
-	replace a = ((s/1000)/n*1e5)*anninc992i if missing(a)  & inlist(widcode, "cainc992j") & !missing(anninc992i)
+
 
 // correcting thresholds for observations where threshold is missing
 sort iso year widcode p
@@ -194,7 +197,9 @@ by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & !m
 by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & !missing(anninc992i)  & inlist(widcode, "fainc992j")
 by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & !missing(anninc992i)  & inlist(widcode, "cainc992j")
 by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & !missing(anninc999i)  & inlist(widcode, "ptinc999j")
-by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & !missing(anninc999i)  & inlist(widcode, "diinc999j") 
+by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & !missing(anninc999i)  & inlist(widcode, "diinc999j")
+by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & !missing(anninc999i)  & inlist(widcode, "cainc999j") 
+ 
                      *replace         ta = anninc992i         if !missing(a) & !missing(anninc992i)  & inlist(widcode, "ptinc992j", "diinc992j") & p==0 
 by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a) & (!missing(ahweal992i)|!missing(average)) & inlist(widcode, "hweal992j")
 by iso year widcode: replace         ta = sum(a*n)/(1e5 - p) if !missing(a ) & (!missing(ahweal999i)|!missing(average)) & inlist(widcode, "hweal999j")
@@ -215,6 +220,7 @@ by iso year widcode: replace         ba = ((bs/1000) / (p / 1e5)) * average    i
 
 by iso year widcode: replace         ba = ((bs/1000) / (p / 1e5)) * anninc999i if inlist(widcode, "ptinc999j") & !missing(anninc999i)
 by iso year widcode: replace         ba = ((bs/1000) / (p / 1e5)) * anninc999i if inlist(widcode, "diinc999j") & !missing(anninc999i)
+by iso year widcode: replace         ba = ((bs/1000) / (p / 1e5)) * anninc999i if inlist(widcode, "cainc999j") & !missing(anninc999i)
 by iso year widcode: replace         ba = ((bs/1000) / (p / 1e5)) * ahweal999i if inlist(widcode, "hweal999j") & (!missing(ahweal999i))
 by iso year widcode: replace         ba = ((bs/1000) / (p / 1e5)) * average    if inlist(widcode, "hweal999j") & (!missing(average)) & missing(ba) // only if missing ba
 
@@ -368,7 +374,7 @@ reshape wide a s t, i(iso year p) j(widcode) string
 renvars adiinc992j sdiinc992j tdiinc992j ahweal992j shweal992j thweal992j aptinc992j sptinc992j tptinc992j, prefix(value)
 renvars adiinc999j sdiinc999j tdiinc999j ahweal999j shweal999j thweal999j aptinc999j sptinc999j tptinc999j, prefix(value)
 renvars afainc992j sfainc992j tfainc992j, prefix(value)
-renvars acainc992j scainc992j tcainc992j, prefix(value)
+renvars acainc992j scainc992j tcainc992j acainc999j scainc999j tcainc999j, prefix(value)
 
 greshape long value, i(iso year p) j(widcode) string
 drop if missing(value) // we dropping hweal from 1913 to 1962
@@ -385,7 +391,7 @@ preserve
 	renvars adiinc992j sdiinc992j tdiinc992j ahweal992j shweal992j thweal992j aptinc992j sptinc992j tptinc992j, prefix(value)
 	renvars adiinc999j sdiinc999j tdiinc999j ahweal999j shweal999j thweal999j aptinc999j sptinc999j tptinc999j, prefix(value)
 	renvars afainc992j sfainc992j tfainc992j, prefix(value)
-	renvars acainc992j scainc992j tcainc992j, prefix(value)
+	renvars acainc992j scainc992j tcainc992j acainc999j scainc999j tcainc999j, prefix(value)
 	greshape long value, i(iso year p) j(widcode) string
 	
 	tempfile top
@@ -412,7 +418,7 @@ preserve
 	renvars adiinc992j sdiinc992j tdiinc992j ahweal992j shweal992j thweal992j aptinc992j sptinc992j tptinc992j, prefix(value)
 	renvars adiinc999j sdiinc999j tdiinc999j ahweal999j shweal999j thweal999j aptinc999j sptinc999j tptinc999j, prefix(value)
 	renvars afainc992j sfainc992j tfainc992j, prefix(value)
-	renvars acainc992j scainc992j tcainc992j, prefix(value)
+	renvars acainc992j scainc992j tcainc992j acainc999j scainc999j tcainc999j, prefix(value)
 	greshape long value, i(iso year p) j(widcode) string
 	
 	tempfile bottom
@@ -457,6 +463,7 @@ replace  a  = s * average / 0.1    if inlist(widcode, "hweal992j") & (!missing(a
 
 replace  a  = s * anninc999i / 0.1 if inlist(widcode, "ptinc999j") & !missing(anninc999i)
 replace  a  = s * anninc999i / 0.1 if inlist(widcode, "diinc999j") & !missing(anninc999i)
+replace  a  = s * anninc999i / 0.1 if inlist(widcode, "cainc999j") & !missing(anninc999i)
 replace  a  = s * ahweal999i / 0.1 if inlist(widcode, "hweal999j") & (!missing(ahweal999i))
 replace  a  = s * average / 0.1    if inlist(widcode, "hweal999j") & (!missing(average)) & missing(a) // only if missing a
 
@@ -478,7 +485,7 @@ reshape wide a s t, i(iso year p) j(widcode) string
 renvars adiinc992j sdiinc992j tdiinc992j ahweal992j shweal992j thweal992j aptinc992j sptinc992j tptinc992j, prefix(value)
 renvars adiinc999j sdiinc999j tdiinc999j ahweal999j shweal999j thweal999j aptinc999j sptinc999j tptinc999j, prefix(value)
 renvars afainc992j sfainc992j tfainc992j, prefix(value)
-renvars acainc992j scainc992j tcainc992j, prefix(value)
+renvars acainc992j scainc992j tcainc992j acainc999j scainc999j tcainc999j, prefix(value)
 greshape long value, i(iso year p) j(widcode) string
 drop if missing(value)
 
@@ -502,9 +509,9 @@ replace  a = s * average    / 0.4 if inlist(widcode, "hweal992j") & (!missing(av
 
 replace  a = s * anninc999i / 0.4 if inlist(widcode, "ptinc999j") &  !missing(anninc999i)
 replace  a = s * anninc999i / 0.4 if inlist(widcode, "diinc999j") &  !missing(anninc999i)
+replace  a = s * anninc999i / 0.4 if inlist(widcode, "cainc999j") &  !missing(anninc999i)
 replace  a = s * ahweal999i / 0.4 if inlist(widcode, "hweal999j") & (!missing(ahweal999i))
 replace  a = s * average    / 0.4 if inlist(widcode, "hweal999j") & (!missing(average))
-
 
 
 generate test_t = missing(t)
@@ -522,7 +529,7 @@ reshape wide a s t, i(iso year p) j(widcode) string
 renvars adiinc992j sdiinc992j tdiinc992j ahweal992j shweal992j thweal992j aptinc992j sptinc992j tptinc992j, prefix(value)
 renvars adiinc999j sdiinc999j tdiinc999j ahweal999j shweal999j thweal999j aptinc999j sptinc999j tptinc999j, prefix(value)
 renvars afainc992j sfainc992j tfainc992j, prefix(value)
-renvars acainc992j scainc992j tcainc992j, prefix(value)
+renvars acainc992j scainc992j tcainc992j acainc999j scainc999j tcainc999j, prefix(value)
 greshape long value, i(iso year p) j(widcode) string
 drop if missing(value)
 
@@ -561,7 +568,8 @@ drop if  inlist(widcode, "aptinc992j", "sptinc992j", "tptinc992j", ///
 			"ahweal999j", "shweal999j", "thweal999j", ///
 			"adiinc999j", "sdiinc999j", "tdiinc999j") | ///
 		(inlist(widcode, "afainc992j", "sfainc992j", "tfainc992j") & year>=1962) | ///
-		inlist(widcode, "acainc992j", "scainc992j", "tcainc992j") 
+		inlist(widcode, "acainc992j", "scainc992j", "tcainc992j", ///
+			"acainc999j", "scainc999j", "tcainc999j") 
 
 merge 1:1 iso year widcode p using "$work_data/world-full-distributions-pretax_posttax_wealth.dta", nogen //"`full'"
 duplicates report 
@@ -581,6 +589,8 @@ assert data_quality!=. if strpos(widcode, "hweal")
 bysort iso year widcode: assert data_quality == data_quality[1] ///
 		if !strpos(widcode, "fiinc") & !strpos(widcode, "hweal992i") & !strpos(widcode, "hweal999i")
 		
+		
 //----------- 8.5 Export output data 
+compress
 label data "Generated by homogenize-all-distributions.do"
 save "$work_data/homogenize-all-distributions-output.dta", replace

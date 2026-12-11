@@ -69,7 +69,7 @@ isid iso year p widcode
 // 		- ptinc series 2025 update
 // 		- cainc series pulled from 2023 update
 append using "$wid_dir/Country-Updates/Europe/2026_10/europe-ptinc-2026.dta"
-append using "$wid_dir/Country-Updates/Europe/2026_10/europe-cainc-2026.dta"
+*append using "$wid_dir/Country-Updates/Europe/2026_10/europe-cainc-2026.dta"
 
 drop if inlist(iso, "QX", "QY")
 
@@ -81,7 +81,7 @@ replace iso="QM-PPP" if iso=="QM"
 // Latin America 						
 drop if inlist(iso, "XL", "XL-MER")
 append using "$wid_dir/Country-Updates/Latin_America/2026/latin-america-ptinc-2026.dta" 
-append using "$wid_dir/Country-Updates/Latin_America/2026/latin-america-cainc-2026.dta" 
+*append using "$wid_dir/Country-Updates/Latin_America/2026/latin-america-cainc-2026.dta" 
 
 assert !missing(iso, year, widcode)
 duplicates tag iso year p widcode, gen(dup)
@@ -94,10 +94,9 @@ assert !missing(data_quality) if (strpos(widcode, "ptinc") | strpos(widcode, "ca
 
 //================= 1.3 Import updated post-tax series =========================
 
-// Post-tax series (Fisher-Post & Gethin 2023)	
-										//Modif: 16 Dec 2025 by A.Van Der Ree 
+// Post-tax series (Fisher-Post & Gethin 2026)	
 	
-append using "$wid_dir/Country-Updates/posttax/12_2025/post-tax-2025.dta" 
+append using "$wid_dir/Country-Updates/posttax/2026_11/post-tax-2026.dta" 
 
 //================= 1.4 Import 40 additional pre-tax countries ===================
 

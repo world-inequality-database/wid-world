@@ -21,9 +21,23 @@ global ssea "~/Dropbox/W2ID/Country-Updates/Asia/2026"
 global naoc "~/Dropbox/W2ID/Country-Updates/North_America/2026_10"
 global mena "~/Dropbox/W2ID/Country-Updates/Middle-East/2026"
 global latam "~/Dropbox/W2ID/Country-Updates/Latin_America/2026"
+global posttax "~/Dropbox/W2ID/Country-Updates/posttax/2026_11"
 
 // select the region: africa, europe, asia, naoc, mena or latam
-local region "latam"
+local region "posttax"
+
+// select the income concept for the checks, graphs and archived comparison
+local income_series "ptinc992j"
+local income_title "Pre-tax income"
+local output_prefix ""
+local income_file "ptinc"
+if "`region'" == "posttax" {
+    local income_series "diinc992j"
+    local income_title "Post-tax disposable income"
+    local output_prefix "posttax_"
+    local income_file "diinc"
+}
+local share_series "s`income_series'"
 
 // switch on (1) to use processed data; switch off (0) for the submissions below
 local processed 0
@@ -37,7 +51,7 @@ if inlist("`region'", "eastasia", "ssea", "naoc") {
     local processed_name "naoc"
 }
 if "`region'" == "latam" local processed_name "latin-america"
-local processed_input "${`region'}/`processed_name'-ptinc-2026.dta"
+local processed_input "${`region'}/`processed_name'-`income_file'-2026.dta"
 local processed_graphs "${`region'}/graphs"
 local current_label "Current submission"
 if `processed' {
@@ -108,7 +122,8 @@ else {
     *use "${ssea}/Asia_SSEA_2026.dta", replace
 	*use "${europe}/wid-world-data.dta", replace
 	*use "${naoc}/naoc-ptinc-2026.dta", replace
-	use "${latam}/dina_latam_2Nov2026.dta", replace
+	*use "${latam}/dina_latam_2Nov2026.dta", replace
+	use "${posttax}/gethin-fisher-global-posttax-2026-12-10.dta", replace
 
 }
 
@@ -121,6 +136,9 @@ if inlist("`region'", "europe", "latam") {
     save `cainc_input', replace
 }
 keep iso year p widcode value `quality_var' 
+if "`region'" == "posttax" {
+    keep if substr(widcode, 2, .) == "`income_series'"
+}
 
 //==============================================================================
 // ---------------- Check data quality within country-fivelet-year --------------
@@ -229,9 +247,13 @@ sort iso year widcode p
 	format value %20.5f
 // retain each observation's grade, even when grades differ across types
     reshape wide value `quality_var', i(iso year p widcode2) j(type) string
-    rename valuea a
-    rename values s
-    rename valuet t
+    foreach type in a s t {
+        capture confirm variable value`type'
+        if _rc {
+            gen double value`type' = .
+        }
+        rename value`type' `type'
+    }
     rename widcode2 widcode
 
 // generate order	
@@ -450,7 +472,7 @@ else {
                 save `cainc_input', replace
             restore
         }
-        keep if widcode == "sptinc992j"
+        keep if widcode == "`share_series'"
         keep iso year p widcode value
 //parse percentiles 
 generate long p_min = round(1000*real(regexs(1))) if regexm(p, "^p([0-9\.]+)p([0-9\.]+)$")
@@ -486,9 +508,22 @@ drop if n == 10   & p_min >= 99990
 //==============================================================================
 // -------------------- Graphs of income shares ---------------------------------
 //==============================================================================
-// The wid command retrieves the currently published series, not a dated release.
-// All graphs use pre-tax income shares for equal-split adults (sptinc992j).
+// Compare shares against the fixed pre-reorganization archive.
+// Graphs use the selected income concept for equal-split adults (ptinc992j or diinc992j).
 // Change the region global above if graphs should be saved beside another input.
+
+// Load only the share groups needed for graphs, once for both concepts.
+local comparison_archive "~/Dropbox/Other WIL/Work Data Archives/work-data-test-drop-obsolete-vars-before-PTUP26/calculate-coefficients-output.dta"
+tempfile archived_share_groups
+preserve
+    use iso year p widcode value if inlist(widcode, "`share_series'", "scainc992j") ///
+        & inlist(p, "p0p50", "p50p90", "p90p100", "p99p100") ///
+        using "`comparison_archive'", clear
+    gen byte income_group = cond(p == "p0p50", 1, ///
+        cond(p == "p50p90", 2, cond(p == "p90p100", 3, 4)))
+    isid iso year widcode income_group
+    save `archived_share_groups'
+restore
 
 set graphics off
 quietly {
@@ -499,10 +534,10 @@ if `processed' {
 capture mkdir "`graph_dir'"
 
 preserve
-    keep if widcode == "ptinc992j"
+    keep if widcode == "`income_series'"
     count
     if r(N) == 0 {
-        display as text "No ptinc992j series available; income-share graphs skipped."
+        display as text "No `income_series' series available; income-share graphs skipped."
     }
     else {
         // use percentile bounds rather than row order to identify income groups
@@ -544,34 +579,26 @@ preserve
                         sort cmissing(n) lcolor("255 69 0") mcolor("255 69 0") msymbol(O)) ///
                     (connected current_pct year if iso == "`country'" & income_group == 4, ///
                         sort cmissing(n) lcolor(maroon) mcolor(maroon) msymbol(O)), ///
-                    title("Pre-tax income shares - `country'") ///
+                    title("`income_title' shares - `country'") ///
                     subtitle("`current_label'") ///
-                    xtitle("Year") ytitle("Share of national income (%)") ///
+                    xtitle("Year") ytitle("Share of `income_title' (%)") ///
                     ylabel(, format(%6.1f)) ///
                     legend(order(1 "Bottom 50%" 2 "Middle 40%" 3 "Top 10%" 4 "Top 1%") ///
                         rows(1) position(6) size(small)) ///
                     note("Top 1% is part of top 10%; incomplete groups are left missing.", size(vsmall)) ///
                     graphregion(color(white)) name(consistency_shares, replace)
-                graph export "`graph_dir'/shares_`country'.png", width(1600) replace
+                graph export "`graph_dir'/`output_prefix'shares_`country'.png", width(1600) replace
             }
         }
 
-        // compare every country with the currently published WID shares
-        capture noisily wid, indicators(sptinc) areas(`graph_countries') ///
-            perc(p0p50 p50p90 p90p100 p99p100) years(`first_year'/`last_year') ///
-            ages(992) pop(j) clear
+        // Compare with the archived shares for the selected income concept.
+        capture noisily use `archived_share_groups', clear
         local wid_rc = _rc
         if `wid_rc' != 0 {
-            display as error "Published WID download failed (r(`wid_rc')); trend graphs saved, comparison graphs skipped."
+            display as error "Archived-share load failed (r(`wid_rc')); trend graphs saved, comparison graphs skipped."
         }
         else {
-            keep if variable == "sptinc992j"
-            rename country iso
-            gen byte income_group = 1 if percentile == "p0p50"
-            replace income_group = 2 if percentile == "p50p90"
-            replace income_group = 3 if percentile == "p90p100"
-            replace income_group = 4 if percentile == "p99p100"
-            drop if missing(income_group)
+            keep if widcode == "`share_series'" & inrange(year, `first_year', `last_year')
             rename value published_share
             keep iso year income_group published_share
             isid iso year income_group
@@ -615,19 +642,17 @@ preserve
                                     sort cmissing(n) lcolor(maroon) mcolor(maroon) lpattern(dash) msymbol(Oh)) ///
                                 (connected current_pct year if (`year_condition') & iso == "`country'" & income_group == 4, ///
                                     sort cmissing(n) lcolor(maroon) mcolor(maroon) lpattern(solid) msymbol(O)), ///
-                                title("Pre-tax income shares - `country'") ///
-                                subtitle("`current_label' versus published WID`period_label'") ///
-                                xtitle("Year") ytitle("Share of national income (%)") ///
+                                title("`income_title' shares - `country'") ///
+                                subtitle("`current_label' versus archived WID`period_label'") ///
+                                xtitle("Year") ytitle("Share of `income_title' (%)") ///
                                 yscale(range(0 100)) ylabel(0(20)100, format(%6.0f)) ///
-                                legend(order(1 "Bottom 50% - Published" 2 "Bottom 50% - Current" ///
-                                             3 "Middle 40% - Published" 4 "Middle 40% - Current" ///
-                                             5 "Top 10% - Published" 6 "Top 10% - Current" ///
-                                             7 "Top 1% - Published" 8 "Top 1% - Current") ///
-                                    cols(2) position(6) size(vsmall)) ///
-                                note("Solid/filled: current; dashed/hollow: published. Top 1% is part of top 10%." ///
-                                     "WID downloaded `c(current_date)'; not a frozen previous-year release.", size(vsmall)) ///
+                                legend(order(1 "Bottom 50% - Previous update" 2 "Bottom 50% - New update" ///
+                                             3 "Middle 40% - Previous update" 4 "Middle 40% - New update" ///
+                                             5 "Top 10% - Previous update" 6 "Top 10% - New update" ///
+                                             7 "Top 1% - Previous update" 8 "Top 1% - New update") ///
+                                    cols(2) position(6) size(vsmall)) ///                
                                 graphregion(color(white)) name(consistency_comparison, replace)
-                            graph export "`graph_dir'/comparison`comparison_suffix'_`country'.png", width(1600) replace
+                            graph export "`graph_dir'/`output_prefix'comparison`comparison_suffix'_`country'.png", width(1600) replace
                         }
                     }
                 }
@@ -637,15 +662,15 @@ preserve
             }
 
             //==============================================================
-            // Rank revisions against the same published data used in graphs
+            // Rank revisions against the same archived data used in graphs
             //==============================================================
             local revision_cutoff = 1 // percentage points; adjust as needed
             local revision_report "`graph_dir'/`region'-largest-changes.txt"
             capture log close wid_revisions
             log using "`revision_report'", text replace name(wid_revisions)
-            noisily display as text "SHARE REVISIONS AGAINST PUBLISHED WID - `region'"
-            noisily display as text "WID published data downloaded: `c(current_date)'"
-            noisily display as text "All differences are percentage points: current submission minus published WID."
+            noisily display as text "SHARE REVISIONS AGAINST ARCHIVED WID - `region'"
+            noisily display as text "Comparison archive: `comparison_archive'"
+            noisily display as text "All differences are percentage points: current submission minus archived WID."
             noisily display as text "Positive means the submitted share is higher. Only paired observations are ranked."
             noisily display as text "Example: 35% versus 30% is a +5 percentage-point revision."
             count if missing(current_pct, published_pct)
@@ -718,7 +743,7 @@ restore
 display as text "Graphs saved to: `graph_dir'"
 
 //==============================================================================
-// ----- Europe and Latin America: cainc shares versus published WID -----------
+// ----- Europe and Latin America: cainc shares versus archived WID -----------
 //==============================================================================
 if inlist("`region'", "europe", "latam") {
     quietly {
@@ -757,25 +782,20 @@ if inlist("`region'", "europe", "latam") {
             summarize year, meanonly
             local cainc_first = r(min)
             local cainc_last = r(max)
-            capture noisily wid, indicators(scainc) areas(`cainc_countries') ///
-                perc(p0p50 p50p90 p90p100 p99p100) years(`cainc_first'/`cainc_last') ages(992) pop(j) clear
+            capture noisily use `archived_share_groups', clear
             local cainc_rc = _rc
             if `cainc_rc' != 0 {
-                noisily display as error "Post-tax disposable-income WID download failed; cainc comparisons skipped."
+                noisily display as error "Archived disposable-income share load failed; cainc comparisons skipped."
             }
             else {
                 capture confirm variable value
                 if _rc {
                     use `current_cainc_groups', clear
                     gen double published_cainc = .
-                    noisily display as text "No published cainc shares returned; drawing current shares only."
+                    noisily display as text "No archived cainc shares returned; drawing current shares only."
                 }
                 else {
-                keep if variable == "scainc992j"
-                rename country iso
-                gen byte income_group = cond(percentile == "p0p50",1, ///
-                    cond(percentile == "p50p90",2,cond(percentile == "p90p100",3,cond(percentile == "p99p100",4,.))))
-                drop if missing(income_group)
+                keep if widcode == "scainc992j" & inrange(year, `cainc_first', `cainc_last')
                 rename value published_cainc
                 replace published_cainc = 100*published_cainc
                 keep iso year income_group published_cainc
@@ -783,8 +803,8 @@ if inlist("`region'", "europe", "latam") {
                 }
                 foreach country of local cainc_countries {
                     count if iso == "`country'" & !missing(published_cainc)
-                    local cainc_subtitle "`current_label' versus published WID"
-                    if r(N) == 0 local cainc_subtitle "`current_label' (published WID unavailable)"
+                    local cainc_subtitle "`current_label' versus archived WID"
+                    if r(N) == 0 local cainc_subtitle "`current_label' (archived WID unavailable)"
                     count if iso == "`country'" & !missing(current_cainc)
                     if r(N) > 0 {
                         local cainc_plots ""
@@ -800,12 +820,12 @@ if inlist("`region'", "europe", "latam") {
                             subtitle("`cainc_subtitle'") ///
                             xtitle("Year") ytitle("Share of post-tax disposable income (%)") ///
                             yscale(range(0 100)) ylabel(0(20)100, format(%6.0f)) ///
-                            legend(order(1 "Bottom 50% - Published" 2 "Bottom 50% - Current" ///
-                                3 "Middle 40% - Published" 4 "Middle 40% - Current" ///
-                                5 "Top 10% - Published" 6 "Top 10% - Current" ///
-                                7 "Top 1% - Published" 8 "Top 1% - Current") cols(2) position(6) size(vsmall)) ///
+                            legend(order(1 "Bottom 50% - Archived" 2 "Bottom 50% - Current" ///
+                                3 "Middle 40% - Archived" 4 "Middle 40% - Current" ///
+                                5 "Top 10% - Archived" 6 "Top 10% - Current" ///
+                                7 "Top 1% - Archived" 8 "Top 1% - Current") cols(2) position(6) size(vsmall)) ///
                             note("Post-tax disposable-income shares. Equal-split adults. Top 1% is part of top 10%." ///
-                                "Published WID downloaded `c(current_date)'.", size(vsmall)) ///
+                                "Baseline: pre-reorganization WID archive.", size(vsmall)) ///
                             graphregion(color(white)) name(cainc_comparison, replace)
                         graph export "`graph_dir'/cainc_comparison_`country'.png", width(1600) replace
                     }

@@ -46,7 +46,8 @@ u "$work_data/merge-historical-main.dta", clear
 *Retain desired data
 * Note: Notmally we should have ptinc since 1820 fro the core territories. Ptinc and Diinc from 1980 for all the countries,and hweal since 1995.
 *drop if p=="p0p100"
-keep if strpos(widcode, "ptinc992j") | strpos(widcode, "diinc992j")| strpos(widcode, "hweal992j") 
+keep if strpos(widcode, "ptinc992j") | strpos(widcode, "diinc992j") | ///
+		strpos(widcode, "hweal992j") | strpos(widcode, "cainc992j") 
 keep if inlist(substr(widcode, 1, 1), "s", "t", "a")
 
 * Generate widcode sections
@@ -59,10 +60,10 @@ merge n:1 iso year using "`anninc'", keep(master match) nogenerate
 
 
 // ptinc (pretax national income) => direct rescaling on anninc
-replace value = value * rat_ptinc if inlist(onelet, "t", "a") & inlist(fivelet, "diinc", "ptinc")
+replace value = value * rat_ptinc if inlist(onelet, "t", "a") & inlist(fivelet, "diinc", "ptinc", "cainc")
 replace value = value * rat_hweal if inlist(onelet, "t", "a") & inlist(fivelet, "hweal")
 
-* Rename their widcoode
+* Rename their widcode
 replace widcode = onelet + fivelet + "999j"
 
 drop fivelet onelet rat_ptinc rat_hweal
@@ -85,9 +86,12 @@ assert dup2==0
 drop new dup*
 
 //----------- 3. Add data quality to 999 variables & post-tax -----------------//
-
+ 
 preserve
-	keep if (strpos(widcode, "ptinc992j") | strpos(widcode, "diinc992j") | strpos(widcode, "ptinc999j") | strpos(widcode, "diinc999j") | strpos(widcode, "hweal992j") | strpos(widcode, "hweal999j"))
+	keep if (strpos(widcode, "ptinc992j") | strpos(widcode, "diinc992j") | ///
+	strpos(widcode, "ptinc999j") | strpos(widcode, "diinc999j") | ///
+	strpos(widcode, "hweal992j") | strpos(widcode, "hweal999j") | ///
+	strpos(widcode, "cainc992j") | strpos(widcode, "cainc999j"))
 	gen fivelet = substr(widcode, 2, 5)
 	gen ages = substr(widcode, 7, 3)
 	
@@ -97,12 +101,19 @@ preserve
 	assert dq_n <= 1  
 	drop dq_n
 
-// Assign data quality to diinc (both 992 and 999)
-	bys iso year: egen quality_ptinc = max(cond(fivelet=="ptinc" & ages=="992", data_quality, .))
-	assert quality_ptinc != . if (strpos(widcode, "ptinc") | strpos(widcode, "diinc"))
+// Assign data quality to diinc999 (992 dq was assigned in import-file)
+	bys iso year: egen quality_diinc = max(cond(fivelet=="diinc" & ages=="992", data_quality, .))
+	assert quality_diinc != . if strpos(widcode, "diinc")
 
-	replace data_quality = quality_ptinc if fivelet=="diinc"
+	replace data_quality = quality_diinc if fivelet=="diinc"
 	assert data_quality != . if fivelet=="diinc"
+	
+// Assign data quality to cainc999 (992 dq was assigned in import-file)
+	bys iso year: egen quality_cainc = max(cond(fivelet=="cainc" & ages=="992", data_quality, .))
+	assert quality_cainc != . if strpos(widcode, "cainc")
+
+	replace data_quality = quality_cainc if fivelet=="cainc"
+	assert data_quality != . if fivelet=="cainc"
 
 // Assign data quality to hweal999  
 	bys iso year: egen quality_hweal = max(cond(fivelet=="hweal" & ages=="992", data_quality, .))

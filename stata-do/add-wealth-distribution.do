@@ -62,7 +62,8 @@ save `hist'
 ** calling updated data:
 *use "$wid_dir/Country-Updates/Wealth/2025_March/wealth-distributions-2024-lcu-final.dta", clear
 *use "$wid_dir/Country-Updates/Historical_series/2025_Oct/wealth-distributions-1820-2024-lcu-final.dta", clear
-use "$wid_dir/Country-Updates/Wealth/2026_March/wealth-distributions-corrected-graded-2024-lcu-complete.dta", clear
+*use "$wid_dir/Country-Updates/Wealth/2026_March/wealth-distributions-corrected-graded-2024-lcu-complete.dta", clear
+use "$wid_dir/Country-Updates/Wealth/2026_December/wealth-distributions-corrected-graded-2025-lcu-complete.dta", clear
 bysort iso year: assert data_quality == data_quality[1] // assuring dataquality is constant at iso-year-widcode
 // for next wealth delivery, ask coordinators to scale averages to macro total ahweal 
 
@@ -472,9 +473,9 @@ if missing(source) & strpos(fivelet, "hweal")
 
 *Adding technote that is updated annually
 replace source = source + ///
-`"; Technote for the update: "' + ///
-`"[URL][URL_LINK]"' + `"https://wid.world/document/global-wealth-inequality-on-wid-world-estimates-and-imputations-world-inequality-lab-technical-note-2025-01/"' + `"[/URL_LINK]"' + ///
-`"[URL_TEXT]"' + `"Bajard, F., Bauluz, L., Brassac, P., Chancel, L., Martinez-Toledano, C., Piketty, T., Sodano, A. (2025), "Global wealth inequality on WID.world: Estimates and imputations""' + `"[/URL_TEXT][/URL]"'
+`" Technote for the Latest Update: "' + ///
+`"[URL][URL_LINK]"' + `"https://wid.world/document/global-wealth-inequality-on-wid-world-estimates-and-imputations"' + `"[/URL_LINK]"' + ///
+`"[URL_TEXT]"' + `"Bajard, F., Bauluz, L., Brassac, P., Chancel, L., Martinez-Toledano, C., Piketty, T., Sodano, A. (2026), "Global wealth inequality on WID.world: Estimates and imputations""' + `"[/URL_TEXT][/URL]"'
 
 rename source source_wealth_dist // to be used to fix wealth metadata only
 
@@ -488,9 +489,9 @@ assert strpos(fivelet, "weal") > 0 if source != "" & source_wealth_dist != ""
 
 // combine macro and distributional metadata for hweal, pweal, nweal
 recast strL source
-replace source = "For distributed wealth concepts: " + source_wealth_dist ///
-				+ ". For aggregate wealth concepts: " + source ///
-				if source != "" & source_wealth_dist != "" & strpos(fivelet, "weal") > 0
+replace source = "1. Sources for wealth inequality distributions: " + source_wealth_dist ///
+               + "." + char(10) + char(10) + "2. Sources for wealth aggregates series: " + source ///
+			   if source != "" & source_wealth_dist != "" & strpos(fivelet, "weal") > 0
 
 // remove trailing semi colons				
 replace source = regexr(source, "[;.]+$", "")

@@ -193,8 +193,7 @@ foreach u in 2 9 {
             foreach x of varlist region* {
                 quietly levelsof `x', local(regions)
                 foreach r of local regions {
-	// for cainc series, skip world and all NAOCs because US series is missing for now
-					if "`z'" == "c" & inlist("`r'", "WO", "XB", "OH", "QP", "OK") continue
+
                     preserve
                         keep if `x' == "`r'"
                         drop if substr(iso, 3, 1) == "-" ///
@@ -254,8 +253,7 @@ foreach u in 2 9 {
 				levelsof `x', local(regions)
 				
 				foreach r of local regions {
-				// for cainc series, skip world and all NAOCs because US series is missing for now
-					if "`z'" == "c" & inlist("`r'", "WO", "XB", "OH", "QP", "OK") continue
+
 					preserve
 						di "Calculating region `r'-`y' for 99`u'..."
 						
@@ -272,7 +270,7 @@ foreach u in 2 9 {
 							
 						levelsof iso
 						drop if missing(a`z'`u')
-                        // Some regions have no cainc countries at all.
+                        // Skip empty inputs.
                         if _N == 0 {
                             restore
                             continue
@@ -351,11 +349,11 @@ sort concept iso year
 // Rectangularize
 fillin concept iso year p
 
-// Rectangularization must not create cainc in an uncovered region/year.
-tempvar cainc_covered
-bys iso year concept: egen byte `cainc_covered' = max(`has_cainc')
-drop if concept == "c2" & `cainc_covered' != 1
-drop `has_cainc' `cainc_covered'
+// Keep only region-years with an observed diinc or cainc distribution.
+tempvar income_distribution_covered
+bys iso year concept: egen byte `income_distribution_covered' = max(`has_income_distribution')
+drop if inlist(concept, "d2", "d9", "c2", "c9") & `income_distribution_covered' != 1
+drop `has_income_distribution' `income_distribution_covered'
 
 drop _fillin
 sort iso year concept p

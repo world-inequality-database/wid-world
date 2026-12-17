@@ -183,7 +183,7 @@ merge 1:1 iso fivelet using "$wid_dir/Country-Updates/Latin_America/2026/latin-a
 //================= 2.4 Import updated post-tax series =========================
 
 // Post-tax series 
-merge 1:1 iso fivelet using "$wid_dir/Country-Updates/posttax/12_2025/post-tax-2025-metadata.dta", force update replace nogen //Modif: 5 Jan 2026 by A. Van Der Ree
+merge 1:1 iso fivelet using "$wid_dir/Country-Updates/posttax/2026_11/post-tax-2026-metadata.dta", force update replace nogen 
 duplicates drop
 
 //================= 2.5 Saving researchers meta data (tempfile) ================

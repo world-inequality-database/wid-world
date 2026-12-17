@@ -169,7 +169,7 @@ sort alpha2 twolet threelet
 capture mkdir "$output_dir/$time"
 capture mkdir "$output_dir/$time/metadata"
 
-export delimited "$output_dir/$time/metadata/var-notes-$time-all_distributions2026_Update.csv", replace delimiter(";") quote
+export delimited "$output_dir/$time/metadata/var-notes-$time-distributions-2026-Update.csv", replace delimiter(";") quote
 
 
 

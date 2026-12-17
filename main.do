@@ -398,7 +398,7 @@ do "$do_dir/calculate-coefficients.do"
 *do "$do_dir/calculate-gini-coef.do"
 
 
-etime
+*etime
 
 //Sanity checks when pushing large updates to database 
 do "$do_dir/sanity-checks.do"
@@ -418,7 +418,7 @@ capture mkdir "$output_dir/$time"
 capture mkdir "$output_dir/$time/metadata"
 
 // Export macro variables and macro metadata
-do "$do_dir/export-core-macro-var.do"
+*do "$do_dir/export-core-macro-var.do"
 
 // Export distributions data 
 do "$do_dir/export-distributions.do"

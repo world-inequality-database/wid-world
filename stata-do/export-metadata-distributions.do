@@ -111,8 +111,9 @@ isid iso fivelet
 
 // bring data quality scores 
 merge 1:1 iso fivelet using `metadata', keep(using match) nogen 
-drop if inlist(iso,"DD","EH")
-assert avg_quality != . if fivelet!="fainc" & !(iso=="TH" & fivelet=="fiinc") & !(iso=="US" & fivelet=="cainc")
+
+drop if inlist(iso, "EH")
+assert avg_quality != . if fivelet!="fainc" & !(iso=="TH" & fivelet=="fiinc") & !(iso=="DD" & fivelet=="cainc")
 
 // =============================================================================
 // ------------------ 3. Add transparency index note ---------------------------

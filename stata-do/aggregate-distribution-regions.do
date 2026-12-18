@@ -608,9 +608,14 @@ replace source = source + ///
 `"[URL_TEXT]"' + `"; Chancel, L., Moshrif, R. (2020) "Update of global income inequality estimates on WID.world""' + `"[/URL_TEXT][/URL]"' ///
 if /*(iso == "WO" | iso == "WO-MER")*/ missing(source) & strpos(fivelet, "ptinc")
 
-// Adding paper for post-tax series 
+// Adding paper for post-tax series AND ANNUALLY UPDATED TECHNOTE
 replace source = source + ///
-`"[URL][URL_LINK]"' + `"http://wid.world/document/preliminary-estimates-of-global-posttax-income-distributions-world-inequality-lab-technical-note-2023-02/"' + `"[/URL_LINK]"' + `"[URL_TEXT]"' + `"; Fisher-Post, M., Gethin, A. (2023), "Preliminary Estimates of Global Posttax Income Distributions" "' + `"[/URL_TEXT][/URL]"' ///
+ `"; Main paper for posttax series: "' + ///
+   `"[URL][URL_LINK]https://wid.world/document/government-redistribution-and-global-poverty-reduction-world-inequality-lab-working-paper-2026-25[/URL_LINK]"' + ///
+    `"[URL_TEXT]Fisher-Post, M. and Gethin, A. (2026), Government Redistribution and Global Poverty Reduction[/URL_TEXT][/URL]; "' + ///
+    `"Technote for the latest update: "' + ///
+    `"[URL][URL_LINK]https://wid.world/document/posttax-income-distributions-and-public-finance-statistics-in-the-world-inequality-database-2026-update[/URL_LINK]"' + ///
+    `"[URL_TEXT]Fisher-Post, M. and Gethin, A. (2026), Posttax Income Distributions and Public Finance Statistics in the World Inequality Database: 2026 Update[/URL_TEXT][/URL]"' ///
 if strpos(fivelet, "diinc") | strpos(fivelet, "cainc")
 
 // Adding wealth europe paper for Europe regions 

@@ -5,9 +5,10 @@
 // -------------------------------------------------------------------------- //
 
 // Import population data from WID
-use "$work_data/merge-historical-main.dta", clear
+use "$work_data/calculate-per-capita-series-output.dta", clear
 
 keep if inlist(widcode, "npopul999i")
+keep iso year p widcode value
 reshape wide value, i(iso year p) j(widcode) string
 keep iso year p valuenpopul999i
 tempfile pop
@@ -35,12 +36,12 @@ drop dup
 tempfile percapita
 save `percapita'
 
-use "$wid_dir/Country-Updates/Carbon/macro/April_2021/carbon.dta", clear
+use "$wid_dir/Country-Updates/Carbon/macro/2026_10/carbon-aggregates-2026.dta", clear
 drop if missing(year)
 append using "`percapita'"
-drop if strpos(widcode, "gf")
-drop if strpos(widcode, "if")
-drop if strpos(widcode, "of")
+*drop if strpos(widcode, "gf")
+*drop if strpos(widcode, "if")
+*drop if strpos(widcode, "of")
 
 append using "$wid_dir/Country-Updates/Carbon/distribution/September_2022/carbon-distribution-2022.dta"
 // append using "$wid_dir/Country-Updates/Carbon/distribution/July_2021/agg-carbon-distribution-2021.dta"

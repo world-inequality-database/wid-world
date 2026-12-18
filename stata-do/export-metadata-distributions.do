@@ -30,7 +30,7 @@ preserve
 		save `official_isos'
 restore
 merge m:1 iso using `official_isos', keep(match) nogen
-
+drop if inlist(iso,"DD","EH")
 /*
 // Dropping macro, fiscal and wealth widcodes that we dont update or dont exist
 local drop_fiscal_codes ///
@@ -69,7 +69,7 @@ save `metadata'
 // =============================================================================
 
 u "$work_data/calculate-coefficients-output.dta", clear
-
+drop if inlist(iso,"DD","EH")
 keep if strpos(widcode, "ptinc") | strpos(widcode, "cainc") ///
 | strpos(widcode, "diinc") | strpos(widcode, "hweal") | strpos(widcode, "fiinc") // these are the only distributions with complete dq for now
 
@@ -111,6 +111,7 @@ isid iso fivelet
 
 // bring data quality scores 
 merge 1:1 iso fivelet using `metadata', keep(using match) nogen 
+drop if inlist(iso,"DD","EH")
 assert avg_quality != . if fivelet!="fainc" & !(iso=="TH" & fivelet=="fiinc") & !(iso=="US" & fivelet=="cainc")
 
 // =============================================================================
@@ -149,7 +150,7 @@ replace source = regexr(source, "[;.]+$", "")
 replace source = ustrregexra(source, "[;.]+[[:space:]]*$", "")
 
 save "$work_data/metadata-final.dta", replace
-
+drop if inlist(iso,"DD","EH")
 replace method = strtrim(method)
 replace source = strtrim(source)
 

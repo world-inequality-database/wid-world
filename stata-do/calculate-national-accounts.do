@@ -16,7 +16,8 @@ tempfile gdp
 save "`gdp'"
 
 //--------------------- 1.2 Public Finance ------------------------------------------------
-use "$wid_dir/Country-Updates/publicfinance/wid-gethinpublicfinance-2024-11-15.dta", clear
+use "$wid_dir/Country-Updates/publicfinance/gethin-public-finance-2026-12-12.dta", clear
+
 //-----------------Temporal ------------
 drop data_quality source
 gen  q_=4 if !missing(value)
@@ -33,6 +34,12 @@ replace widcode = subinstr(widcode, "999i", "", .)
 * Reshape to wide
 reshape wide value q_ s_, i(iso year) j(widcode) string
 rename value* *
+
+* calculate missing varibles 
+gen ssugo = psugo - inpgo
+gen s_ssugo = "psugo,inpgo"
+quality psugo inpgo, gen(q_ssugo)
+
 
 tempfile public_finance
 save "`public_finance'"
@@ -135,7 +142,7 @@ drop q_mptfon999i q_mptfop999i q_mptfor999i
 // extrapolating based on nninc 
 
 sort iso year
-foreach v in expgo999i gpsge999i defge999i polge999i ecoge999i envge999i houge999i heage999i recge999i eduge999i edpge999i edsge999i edtge999i sopge999i spige999i sacge999i sakge999i revgo999i pitgr999i citgr999i scogr999i pwtgr999i intgr999i ottgr999i {
+foreach v in expgo999i gpsge999i defge999i polge999i ecoge999i envge999i houge999i heage999i recge999i eduge999i edpge999i edsge999i edtge999i sopge999i spige999i sacge999i sakge999i revgo999i pitgr999i citgr999i scogr999i pwtgr999i intgr999i ottgr999i ssugo999i {
 
     by iso : carryforward valuew`v', replace // &  year == $pastyear
 

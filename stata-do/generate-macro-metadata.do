@@ -430,8 +430,8 @@ replace source=`"[URL][URL_LINK]https://www.stats.gov.sa/en/statistics?index=119
 replace source=`"[URL][URL_LINK] https://www.tandfonline.com/doi/abs/10.1080/03585522.2015.1132759[/URL_LINK]"' ///
 		+ `"[URL_TEXT] Waldenström, D.(2016).The national wealth of Sweden, 1810–2014[/URL_TEXT][/URL]"' if strpos(treat1,"Waldenstrom")
 		
-replace source=`"[URL][URL_LINK]https://wid.world/document/a-new-database-of-general-government-revenue-and-expenditure-by-function-1980-2022-world-inequality-lab-technical-note-2024-01/[/URL_LINK]"' ///
-		+ `"[URL_TEXT]Gethin, A. (2024), A New Database of General Government Revenue and Expenditure by Function, 1980-2022[/URL_TEXT][/URL]"' if strpos(treat1,"gethinpublicfinance")
+replace source=`"[URL][URL_LINK]https://wid.world/document/posttax-income-distributions-and-public-finance-statistics-in-the-world-inequality-database-2026-update[/URL_LINK]"' ///
+		+ `"[URL_TEXT]Gethin, A. (2026), Posttax Income Distributions and Public Finance Statistics in the World Inequality Database: 2026 Update[/URL_TEXT][/URL]"' if strpos(treat1,"gethinpublicfinance")
 		
 replace source=`"[URL][URL_LINK]https://wid.world/document/wid-national-accounts-series-updated-and-extended-coverage-1800-2023-world-inequality-lab-technical-note-2025-02/[/URL_LINK]"' ///
 		+ `"[URL_TEXT]Nievas, G., Piketty, T. (2025). WID National Accounts Series: Updated and Extended Coverage 1800-2023[/URL_TEXT][/URL]"' if strpos(treat1,"np2025")

@@ -125,7 +125,7 @@ replace flag= 1 if inlist(substr(widcode, 1, 6), "mnnfin", "mfinrx", "mfinpx", "
 				 | inlist(substr(widcode, 1, 6), "mexpgo", "mgpsge", "mdefge", "mpolge", "mecoge", "menvge", "mhouge", "mheage") ///
 				 | inlist(substr(widcode, 1, 6), "mrecge", "meduge", "medpge", "medsge", "medtge", "msopge", "mspige", "msacge") ///
 				 | inlist(substr(widcode, 1, 6), "msakge", "mrevgo", "mpitgr", "mcitgr", "mscogr", "mpwtgr", "mintgr", "mottgr") /// 
-				 | inlist(substr(widcode, 1, 6), "mntrgr", "mpsugo", "mretgo")   
+				 | inlist(substr(widcode, 1, 6), "mntrgr", "mpsugo", "mretgo","mssugo")   
 
 replace flag= 1 if 	inlist(substr(widcode, 1, 6), "mfdixa", "mfdixd", "mfdixn", "mgninc", "mptdpx", "mptdrx", "mptdxa", "mptdxd") | ///
 					inlist(substr(widcode, 1, 6), "mptepx", "mpterx", "mptexa", "mptexd", "mptfrn", "mptfrp", "mptfrr", "mptfxa") | ///
@@ -835,15 +835,22 @@ drop if missing(value)
 * clean variables that were unavailable 1970-1980 ( they values should be 0 anyways)
 gen flag= 1    if  (inlist(substr(widcode, 2, 5), "gweal", "hweal", "nweal", "pweal")  & year<1980) 
 
+*** Wealth data
 replace flag= 1	if (inlist(substr(widcode, 2, 5), "nwnfa", "nwhou", "nwbus", "nwagr", "nwboo") ///  "mnweal",
 				| 	inlist(substr(widcode, 2, 5), "nwdka", "cwres", "cwtoq", "gwass", "pwnfa", "pwhou", "pwbus", "pwagr") ///  ,"mpweal"
 				| 	inlist(substr(widcode, 2, 5), "pwodk", "pwfin", "pwfiw", "pweqi", "pwpen", "pwdeb", "iweal", "cwboo") ///  ,"mhweal"
 				| 	inlist(substr(widcode, 2, 5), "cwnfa", "cwhou", "cwbus", "cwfin", "cwdeb", "cwdeq", "gwnfa", "gwhou") ///  ,"mgweal"
 				| 	inlist(substr(widcode, 2, 5), "gwbus", "gwfin", "gwdeb"))  & year<1980 //
-
+*** Institutional factor shares data
 replace flag= 1 if (inlist(substr(widcode, 2, 5), "ptxgo", "gvato", "gvago", "ceugo", "gsrgo", "nsrgo", "cfcgo", "gvaco") | ///
 				    inlist(substr(widcode, 2, 5), "ceuco", "gsrco", "nsrco", "cfcco", "gvahn", "ceuhn", "gmxhn", "nmxhn") | ///
 				    inlist(substr(widcode, 2, 5), "ccmhn", "gsrhn", "nsrhn", "ccshn")) & year<1980 
+		
+*** Public finance data					
+replace flag= 1 if (inlist(substr(widcode, 2, 5), "citgr", "defge", "ecoge", "edpge", "edsge", "edtge", "eduge", "envge") | ///
+				    inlist(substr(widcode, 2, 5), "expgo", "gpsge", "heage", "houge", "inpgo", "intgr", "ntrgr", "ottgr") | ///
+				    inlist(substr(widcode, 2, 5), "pitgr", "polge", "psugo", "pwtgr", "recge", "retgo", "revgo", "sacge") | ///
+				    inlist(substr(widcode, 2, 5), "sakge", "salgr", "samgr", "sangr", "scogr", "sopge", "spige", "ssugo")) & year<1980 
 
 drop if flag==1
 drop flag

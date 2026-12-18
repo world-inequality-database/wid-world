@@ -95,6 +95,8 @@ replace tokeep = 0 if inlist(substr(widcode, 2, 5), "tapco","tapfc","tapgo","tap
 replace tokeep = 0 if inlist(substr(widcode, 2, 5), "tspco","tspfc","tspgo","tsphn","tspho","tspnf","tspnp")
 replace tokeep = 0 if inlist(substr(widcode, 2, 3), "csc","csg","csn")
 
+replace tokeep = 0 if inlist(substr(widcode, 2, 5), "sangr", "salgr", "samgr")
+
 replace tokeep = 1 if widcode=="icwtoq999i"
 replace tokeep = 0 if inlist(widcode, "wlabsh999i","wcapsh999i")
 
@@ -114,8 +116,9 @@ drop if inlist(widcode, "aTH999992i", "aTH999999i", "mTH999i", "wicwtoq999i", "m
 replace value = round(value, 0.1)    if inlist(substr(widcode, 1, 1), "a", "t")
 replace value = round(value, 1)      if inlist(substr(widcode, 1, 1), "m", "n")
 replace value = round(value, 0.0001) if inlist(substr(widcode, 1, 1), "s","y","w")
+
 drop if strpos(iso, "XX")
-drop if iso == "KV"
+drop if inlist(iso, "KV","EH")
 drop if missing(year)
 
 replace data_quality = round(data_quality, 1)     
@@ -365,12 +368,13 @@ merge m:1 iso fivelet using "$work_data/generate-macro-metadata.dta" , keep(matc
 
 * Drop the distrubutional fivelets, it will be exported in the distribution part
 drop if inlist(fivelet,"hweal","ptinc","fiinc","cainc")
-
+drop if iso=="EH"
 
 //------------------------------------------------------------------------------
 // -------------------- 3. Save final metadata & csv export --------------------
 //------------------------------------------------------------------------------
 
+drop if inlist(fivelet, "sangr", "salgr", "samgr")
 duplicates drop
 isid iso fivelet 
 

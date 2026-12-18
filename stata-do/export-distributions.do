@@ -33,6 +33,8 @@ replace value = round(value, 0.0001) if inlist(substr(widcode, 1, 1), "s", "y","
 drop if missing(value)
 keep iso year p widcode value data_quality
 
+drop if inlist(iso,"DD","EH")
+
 rename iso Alpha2
 rename p   perc
 order Alpha2 year perc widcode
@@ -65,13 +67,13 @@ preserve
 	keep if strpos(widcode,"diinc")
 	keep if inlist(substr(widcode, 1, 1), "a", "t","s")
 	keep if strpos(widcode,"999j") 
-	export delim "$output_dir/$time/wid-data-$time-diinc-2026-Update-999.csv", delimiter(";") replace
+	*export delim "$output_dir/$time/wid-data-$time-diinc-2026-Update-999.csv", delimiter(";") replace
 restore
 preserve
 	keep if strpos(widcode,"diinc")
 	keep if inlist(substr(widcode, 1, 1), "a", "t","s")
 	keep if strpos(widcode,"992j") 
-	export delim "$output_dir/$time/wid-data-$time-diinc-2026-Update-992.csv", delimiter(";") replace
+	*export delim "$output_dir/$time/wid-data-$time-diinc-2026-Update-992.csv", delimiter(";") replace
 restore
 
 //------------- 7.6 Generating posttax disposable income data .csv
@@ -79,14 +81,14 @@ preserve
 	keep if strpos(widcode,"cainc")
 	keep if strpos(widcode,"992j") 
 	keep if inlist(substr(widcode, 1, 1), "a", "t","s")
-	export delim "$output_dir/$time/wid-data-$time-cainc-2026-Update-992.csv", delimiter(";") replace
+	*export delim "$output_dir/$time/wid-data-$time-cainc-2026-Update-992.csv", delimiter(";") replace
 restore
 
 preserve
 	keep if strpos(widcode,"cainc")
 	keep if strpos(widcode,"999j") 
 	keep if inlist(substr(widcode, 1, 1), "a", "t","s")
-	export delim "$output_dir/$time/wid-data-$time-cainc-2026-Update-999.csv", delimiter(";") replace
+	*export delim "$output_dir/$time/wid-data-$time-cainc-2026-Update-999.csv", delimiter(";") replace
 restore
 
 //------------- 7.3 Generating wealth distribution data .csv
@@ -94,13 +96,13 @@ preserve
 	keep if strpos(widcode,"hweal")
 	keep if inlist(substr(widcode, 1, 1), "a", "t","s")
 	keep if strpos(widcode,"999j") 
-	export delim "$output_dir/$time/wid-data-$time-hweal-2026-Update-999.csv", delimiter(";") replace
+	*export delim "$output_dir/$time/wid-data-$time-hweal-2026-Update-999.csv", delimiter(";") replace
 restore
 preserve
 	keep if strpos(widcode,"hweal")
 	keep if inlist(substr(widcode, 1, 1), "a", "t","s")
 	keep if strpos(widcode,"992j") 
-	export delim "$output_dir/$time/wid-data-$time-hweal-2026-Update-992.csv", delimiter(";") replace
+	*export delim "$output_dir/$time/wid-data-$time-hweal-2026-Update-992.csv", delimiter(";") replace
 restore
 
 //------------- 7.4 Generating factor income data .csv
@@ -123,10 +125,11 @@ restore
 preserve
 	keep if strpos(widcode,"ptinc") | strpos(widcode,"diinc") | strpos(widcode,"hweal") ///
 			| strpos(widcode,"fainc") |strpos(widcode,"fiinc") | strpos(widcode,"cainc")
+	keep if strpos(widcode,"999j") | strpos(widcode,"992j") 
 	keep if inlist(substr(widcode, 1, 1), "a", "t","s","y","w","m") 	
 	
 	*keep if inlist(widcode, "ahweal999i", "mhweal999i","yhweal999i","whweal999i") & perc=="p0p100"
-	*export delim "$output_dir/$time/wid-data-$time-all_distributions2026_Update.csv", delimiter(";") replace
+	export delim "$output_dir/$time/wid-data-$time-all_distributions2026_Update.csv", delimiter(";") replace
 restore
 
 
@@ -141,7 +144,7 @@ keep iso year p widcode value data_quality
 
 replace value = round(value, 0.0001) if inlist(substr(widcode, 1, 1), "r","b","g")
 drop if iso=="XX"
-
+drop if inlist(iso,"DD","EH")
 
 //-------- 8.1  Generating the population data CSV 
 
@@ -171,10 +174,13 @@ restore
 
 //-------- 8.3  Generating the R, B and G data CSV for ptinc and diinc
 preserve
+	drop if iso=="DD"
 	// Extract relevant observations
 	rename iso Alpha2
 	rename p   perc
 	order Alpha2 year perc widcode
+	
+	keep if strpos(widcode,"999j") | strpos(widcode,"992j") 
 
 	keep if inlist(substr(widcode, 1, 1), "r", "b", "g")
 	keep if strpos(widcode,"992j")  |  strpos(widcode,"999j") 

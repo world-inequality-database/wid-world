@@ -161,7 +161,9 @@ save `completehistoricalpretax'
 
 ** Countries and Other regions distributions (we duplicate from per-adult to get per-capita) - 58 main territories and 8 or 9 other regions
 
-use "$wid_dir/Country-Updates/Wealth/2026_March/wealth-distributions-corrected-graded-2024-lcu-complete.dta", clear // location may change if coordinators send historical wealth series separately 
+*use "$wid_dir/Country-Updates/Wealth/2026_March/wealth-distributions-corrected-graded-2024-lcu-complete.dta", clear // location may change if coordinators send historical wealth series separately 
+use "$wid_dir/Country-Updates/Wealth/2026_December/wealth-distributions-corrected-graded-2025-lcu-complete.dta", clear
+
 
 // keeping only until 1980 for historical series 
 drop if year >= 1980 
